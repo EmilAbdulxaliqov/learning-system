@@ -1,0 +1,348 @@
+<section class="lab" [class.wide]="wide" (document:keydown.escape)="wide=false">
+  <div class="mobile tabs" aria-label="Görünüş">
+    @for(t of ['Kod','Vizual','İzah'];track t){<button
+      [attr.aria-pressed]="tab===$index"
+      [class.active]="tab===$index"
+      (click)="tab=$index"
+    >
+      {{t}}</button
+    >}
+  </div>
+
+  <div class="bench" [class.single]="id!=='A1'">
+    @if(id==='A1'){<code-box [class.mobhide]="tab!==0" [code]="code" [active]="choice<0?0:frame.line||0" />}
+    @else{<code-box class="mobileOnly" [class.mobhide]="tab!==0" [code]="code" [file]="filename" />}
+    @if(tab===2){
+    <div class="mobileOnly">
+      <p>{{lesson.goal}}</p>
+      <p>{{lesson.intro}}</p>
+    </div>
+    }
+    <div class="visual" [class.mobhide]="tab!==1">
+      <div class="bar">
+        <lucide-icon name="layers" [size]="19" /><strong>{{id==='A1'?'Yaddaş diaqramı':name(id)}}</strong
+        ><span class="grow"></span>
+        <button aria-label="Kiçilt" (click)="zoom=zoom<=1?1:zoom-.25"><lucide-icon name="zoom-out" /></button>
+        <button aria-label="Böyüt" (click)="zoom=zoom>=2?2:zoom+.25"><lucide-icon name="zoom-in" /></button>
+        <button aria-label="Tam ekran" (click)="wide=!wide">
+          <lucide-icon [name]="wide?'x':'maximize-2'" />
+        </button>
+      </div>
+      <div class="scroll">
+        <div [style.width.%]="zoom*100" [class.zoomed]="zoom>1">
+          @if(id==='A1'){
+          <svg class="mem" viewBox="0 0 440 242" role="img" [attr.aria-label]="frame.why">
+            <defs>
+              @for(c of ['teal','lilac'];track c){
+              <marker
+                [attr.id]="c"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="5"
+                markerHeight="5"
+                orient="auto-start-reverse"
+              >
+                <path d="M0 0L10 5L0 10z" [attr.fill]="c==='teal'?'#009986':'#8461da'" />
+              </marker>
+              }
+            </defs>
+            @for(key of ['a','b'];track key;let i=$index){@if(!i||frame.b){
+            <g
+              tabindex="0"
+              role="button"
+              (keydown.enter)="detail=key+' · başlanğıc indeksi 0'"
+              [attr.transform]="'translate('+(i?238:34)+',20)'"
+              [class.purple]="i"
+              (click)="detail=key+' · başlanğıc indeksi 0'"
+            >
+              <rect class="label" width="168" height="48" rx="9" />
+              <rect class="badge" x="9" y="9" width="30" height="30" rx="6" />
+              <text x="24" y="30" style="fill: white; font-weight: bold; font-size: 19px">{{key}}</text>
+              <text x="76" y="29">len {{i?frame.b?.length:4}}</text>
+              <text x="134" y="29">cap {{i?frame.capacity:4}}</text>
+            </g>
+            }}
+            <path d="M118 68 V134" stroke="#009986" stroke-width="2.3" marker-end="url(#teal)" fill="none" />
+            @if(frame.b){
+            <path
+              [attr.d]="frame.separate?'M322 68 V94 Q322 101 316 101 H51 Q44 101 44 109 V214 H84':'M322 68 V86 Q322 94 314 94 H144 Q136 94 136 102 V134'"
+              fill="none"
+              stroke="#8461da"
+              stroke-width="2.3"
+              marker-end="url(#lilac)"
+            />
+            } @for(v of frame.a;track $index;let i=$index){
+            <g
+              [attr.transform]="'translate('+(88+i*67)+',138)'"
+              (click)="detail='a['+i+'] = '+v"
+              tabindex="0"
+              role="button"
+              (keydown.enter)="detail='a['+i+'] = '+v"
+            >
+              <rect class="cell" [class.changed]="v===99||v===7" width="63" height="46" rx="7" />
+              <text x="31" y="29" class="value">{{v}}</text>
+              @if(!frame.separate){
+              <text x="31" y="67" class="idx">[{{i}}]</text>
+              }
+            </g>
+            } @if(frame.separate){@for(v of frame.b;track $index){
+            <g class="purple" [attr.transform]="'translate('+(88+$index*67)+',195)'">
+              <rect class="label" width="63" height="38" rx="6" />
+              <text x="31" y="25" class="value">{{v}}</text>
+            </g>
+            }} @else{
+            <text x="220" y="232" class="caption">Əsas massiv · backing array</text>
+            }
+          </svg>
+          @if(frame.temporary;as temp){<div class="legend">c → @for(v of temp;track $index){<code class="tag">{{v}}</code>}</div>}
+<div class="legend">
+            <span><i></i> a istinadı</span><span><i></i> b istinadı</span
+            ><span>{{frame.separate?'Ayrı massivlər':frame.b?'Ortaq massiv':'4 xana'}}</span>
+          </div>
+          } @else{
+          <div class="model" [style.fontSize.px]="17*zoom">
+            <strong>{{frame.event}}</strong>
+            @if(id==='G1'){
+            <svg class="diagram" viewBox="0 0 560 185" aria-label="Dövrün iş həcmi">
+              @if(frame.tree;as k){ @for(d of labels(1+min(frame.depth||0,3));track d){ @for(n of
+              labels(k**d);track n){ @if(d){
+              <line
+                [attr.x1]="(floor(n/k)+0.5)*550/k**(d-1)"
+                [attr.y1]="20+(d-1)*48"
+                [attr.x2]="(n+0.5)*550/k**d"
+                [attr.y2]="20+d*48"
+                stroke="currentColor"
+              />
+              }
+              <circle [attr.cx]="(n+0.5)*550/k**d" [attr.cy]="20+d*48" r="8" fill="var(--accent)" />
+              }}} @else{ @for(i of labels(params.n);track i){@for(j of labels(params.n-i);track j){
+              <rect
+                [attr.x]="180+j*180/params.n"
+                [attr.y]="i*180/params.n"
+                [attr.width]="170/params.n"
+                [attr.height]="170/params.n"
+                [attr.fill]="i<(frame.depth||0)?'var(--accent)':'var(--line)'"
+              />
+              }}}</svg
+            >} @switch(id){ @case('C5'){
+            <div class="sessions">
+              @for(row of frame.rows.slice(0,2);track $index;let i=$index){
+              <button
+                [class.lit]="i===(index===2||index===3?1:0)"
+                (click)="detail=i?'B sətirlə bağlı kilidi COMMIT zamanı buraxır.':'A hər iki SELECT sorğusunu bir tranzaksiyada edir.'"
+              >
+                <b>{{row[0]}}</b><code>{{row[1]}}</code>
+                <small
+                  >{{i?(index<2?'Gözləyir':index===2?'Öz yazısını görür':'Yazı təsdiqləndi'):'Snapshot ·
+                  '+row[2]}}</small
+                ></button
+              >}
+            </div>
+            <div class="versions">
+              <small>↓ Sətrin versiyaları · A-nın son oxusu</small>
+              <div class="row">
+                @for(v of frame.rows[2];track $index;let i=$index){ @if(i){→}
+                <button [class.lit]="frame.output===(i?'80':'100')" (click)="detail=v+' · '+frame.why">
+                  {{v}} @if(frame.output===(i?'80':'100')){<small>✓ Oxundu</small>}</button
+                >}
+              </div>
+            </div>
+            } @case('C3'){
+            <div class="btree">
+              <button class="lit" (click)="detail='Ayırıcı sağ alt ağacdakı ən kiçik açardır.'">
+                {{lanes.join(' · ')}}
+              </button>
+              <svg
+                width="100%"
+                height="33"
+                viewBox="0 0 100 33"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                @for(page of leaves;track $index){
+                <path
+                  [attr.d]="'M50 0 V13 H'+(100*($index+0.5)/leaves.length)+' V33'"
+                  fill="none"
+                  stroke="var(--sub)"
+                  vector-effect="non-scaling-stroke"
+                />
+                }
+              </svg>
+              <div class="leaves">
+                @for(page of leaves;track $index){
+                <button (click)="detail=page[0]+' · Açarlar soldan sağa sıralanır.'">
+                  <small>{{page[0]}}</small>
+                  <div>
+                    @for(v of page.slice(1);track v){<code [class.lit]="v.includes('[')">{{v}}</code>}
+                  </div></button
+                >}
+              </div>
+              @if(frame.event==='Heap keçidi'){<b>↓</b
+              ><button class="lit" (click)="detail=frame.why">{{frame.rows.at(-1)?.[0]}}</button>}
+              <small>[ ] axtarılan açarı göstərir · Hər yarpağa 3 açar sığır</small>
+            </div>
+            } @case('D1'){
+            <small>Mərhələ · əlavə müddət · ümumi vaxt</small>
+            <div class="timeline">
+              @for(row of frame.rows;track $index;let i=$index){
+              <button (click)="detail=row[0]+' · '+frames[i].why" [class.lit]="index===i">
+                <b>{{row[0]}}</b>
+                <div>
+                  <i
+                    [style.left.%]="(ms(row[2])-ms(row[1]))/duration*100"
+                    [style.width.%]="ms(row[1])/duration*100"
+                  ></i>
+                </div>
+                <code>{{row[1]}}</code><code>{{row[2]}}</code></button
+              >}
+            </div>
+            } @case('E4'){
+            <div class="shards">
+              @for(q of frame.rows;track $index){
+              <div>
+                <b>{{q[0]}}</b>@for(k of q.slice(1);track k){<button
+                  [class.lit]="k.startsWith('*')"
+                  (click)="detail=k+' → '+q[0]"
+                >
+                  {{k}}</button
+                >}
+              </div>
+              }
+            </div>
+            <small>* işarəli açar yeni qovşağa köçüb.</small>} @case('B2'){
+            <div class="channel">
+              <button (click)="detail='Göndərən · '+lanes[0]">{{lanes[0]}}</button>→
+              <div>
+                <small>{{lanes[1]}}</small>
+                <div class="buffer">
+                  @for(i of labels([0,1,3][params.cap]);track i){<button
+                    [class.lit]="queue[i]"
+                    (click)="detail='FIFO · '+(queue[i]||'boş yer')"
+                  >
+                    {{queue[i]||'·'}}</button
+                  >}@empty{⇄}
+                </div>
+                <small>{{params.cap?'FIFO · '+frame.rows[1].at(-1):'Birbaşa'}}</small>
+              </div>
+              → <button (click)="detail='Qəbul edən · '+lanes[2]">{{lanes[2]}}</button>
+            </div>
+            } @case('B3'){
+            <div class="channel">
+              <button [class.lit]="frame.event.startsWith('G1')" (click)="detail='G1-in lokal dəyəri'">
+                {{lanes[0]}}</button
+              >⇄
+              <button (click)="detail='Yalnız yazı əməliyyatı ortaq dəyəri dəyişir.'">{{lanes[1]}}</button>⇄
+              <button [class.lit]="frame.event.startsWith('G2')" (click)="detail='G2-nin lokal dəyəri'">
+                {{lanes[2]}}
+              </button>
+            </div>
+            <div class="trace">
+              @for(f of frames;track $index){<button [class.lit]="$index===index" (click)="move($index)">
+                {{f.event}}</button
+              >}
+            </div>
+            } @case('B5'){
+            <div class="counters">
+              @for(t of lanes;track $index){<button (click)="detail=t+' · '+frame.why">
+                <small>{{t.split(' ')[0]}}</small><b>{{t.split(' ')[1]}}</b
+                ><progress [value]="ms(t.split(' ')[1])" [max]="params.jobs||1"></progress></button
+              >}
+            </div>
+            <div class="flow">
+              @for(cell of frame.rows[1];track cell){@if($index){→}<span>{{cell}}</span>}
+            </div>
+            } @case('F4'){
+            <div class="channel">
+              <button (click)="detail='Birinci sorğunun açarı K1-dir.'">{{lanes[0]}}</button>→<button
+                class="lit"
+                (click)="detail=frame.why"
+              >
+                {{lanes[1]}}</button
+              >←<button (click)="detail='K2 eyni yer üçün başqa sorğudur.'">{{lanes[2]}}</button>
+            </div>
+            <div class="counters">
+              @for(t of frame.rows[1];track $index){<button (click)="detail=t+' · '+frame.why">
+                <small>{{t.slice(0,t.lastIndexOf(' '))}}</small><b>{{t.split(' ').at(-1)}}</b></button
+              >}
+            </div>
+            } @default{ @for(row of frame.rows;track $index){
+            <div class="flow" [class.pipeline]="id==='E3'||id==='F3'">
+              @for(cell of row;track $index){@if($index){<span>→</span>}<button
+                (click)="detail=cell+' · '+frame.why"
+              >
+                {{cell}}</button
+              >}
+            </div>
+            } @if(id==="E3"||id==="F3"){
+            <div class="trace">
+              @for(f of frames;track $index){<button [class.lit]="$index===index" (click)="move($index)">
+                {{f.event}}</button
+              >}
+            </div>
+            } }}
+          </div>
+          }
+        </div>
+      </div>
+      @if(detail){
+      <div class="detail">{{detail}}</div>
+      }
+    </div>
+  </div>
+  @if(id==='A1'&&choice===-1){
+  <div class="guess">
+    <h3><lucide-icon name="circle-help" />Nəticəni təxmin et</h3>
+    <p><code>a</code> üçün ekranda hansı nəticə görünəcək?</p>
+    <div class="answers">
+      @for(v of choices;track $index){<button (click)="choice=$index;move(0);tab=1">
+        <b>{{'ABC'[$index]}}</b><code>{{v}}</code></button
+      >}
+    </div>
+  </div>
+  } @else{
+  <div class="player">
+    <button title="Sıfırla" aria-label="Sıfırla" (click)="reset()"><lucide-icon name="rotate-ccw" /></button
+    ><button [disabled]="!index" (click)="move(index-1)"><lucide-icon name="chevron-left" />Əvvəlki</button>
+    <button class="primary" [disabled]="frames.length<2" (click)="play()">
+      <lucide-icon [name]="timer?'pause':'play'" />{{timer?'Dayandır':'Oynat'}}
+    </button>
+    <button (click)="move(index+1)" [disabled]="index===frames.length-1">
+      Növbəti<lucide-icon name="chevron-right" />
+    </button>
+    <span>{{index+1}} / {{frames.length}}</span
+    ><select aria-label="Sürət" (change)="speed=+$any($event.target).value;stop()">
+      @for(v of [0.5,1,2,4];track v){
+      <option [value]="v" [selected]="speed===v">{{v}}×</option>
+      }
+    </select>
+  </div>
+  <div class="explain" aria-live="polite">
+    <strong>{{frame.event}} · Burada nə dəyişdi?</strong> {{frame.why}} @if(frame.output){
+    <pre>{{frame.output}}</pre>
+    } @if(index===frames.length-1&&id==='A1'){<strong
+      >{{choice===answer?'Doğru təxmin!':'Doğru cavab · '+ 'ABC'[answer]+' '+choices[answer]}}</strong
+    >
+    a dörd, b üç element göstərir. <button (click)="reset(true)">Yenidən təxmin et</button>}
+  </div>
+  }
+  <div class="options">
+    @for(o of options[id];track o[0]){<label>
+      @if(o[2]===1){<input
+        type="checkbox"
+        [checked]="params[o[0]]"
+        (change)="change(o[0],+!params[o[0]])"
+      />{{o[1]}}} @else{ {{o[1]}}
+      <select [value]="params[o[0]]" (change)="change(o[0],+$any($event.target).value)">
+        @for(v of values(o[2]);track $index){
+        <option [value]="optionValue(v,$index)" [selected]="params[o[0]]===optionValue(v,$index)">
+          {{v}}
+        </option>
+        }</select
+      >} </label
+    >}
+  </div>
+  @if(id==='A1'&&choice<0){
+  <p class="muted">İki ox eyni başlanğıcı göstərir. Təxmindən sonra kodu sətir-sətir izlə.</p>
+  }
+</section>

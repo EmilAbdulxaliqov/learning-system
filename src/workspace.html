@@ -1,0 +1,304 @@
+@if(error){
+<p class="notice">{{error}}</p>
+} @switch(page){ @case('topics'){
+<h1>Mövzular</h1>
+<div class="row">
+  <input
+    class="searchbox"
+    placeholder="Mövzu və ya termin"
+    aria-label="Mövzu"
+    [value]="term"
+    (input)="term=$any($event.target).value"
+  />
+  <select aria-label="Modul" (change)="module=+$any($event.target).value">
+    <option value="-1" [selected]="module===-1">Bütün modullar</option>
+    @for(m of modules;track m){
+    <option [value]="$index" [selected]="module===$index">{{m}}</option>
+    }
+  </select>
+  <select aria-label="Seçim" (change)="filter=$any($event.target).value">
+    <option value="all">Bütün dərslər</option>
+    <option value="marked">Əlfəcinlər</option>
+    <option value="notes">Qeydlərim</option>
+    <option value="done">Mənimsədiklərim</option>
+  </select>
+</div>
+@for(id of matching;track id){<a class="entry" [href]="'#/lesson/'+id"
+  ><b class="tag">{{id}}</b>
+  <div><strong>{{name(id)}}</strong><small>{{s.notes[id]||subjects[ids.indexOf(id)]}}</small></div>
+  <span class="grow"></span>
+  <small
+    >P{{priority(id)}} · {{s.read.includes(id)?'Oxunub':'Oxunmayıb'}} · {{score(s,id)}}/3 ·
+    {{s.done.includes(id)?'Praktika ✓':'Praktika —'}}</small
+  >
+  <lucide-icon [name]="mastered(s,id)?'circle-check':'chevron-right'" /></a
+>}@empty{
+<p>Bu seçimə uyğun dərs yoxdur.</p>
+}} @case('labs'){
+<h1>Laboratoriya</h1>
+<p>Ssenarini dəyiş, addımları irəli və geri izlə. Bütün modellər brauzerdə hesablanır.</p>
+<div class="grid">
+  @for(id of labs;track id){<a class="tile" [href]="'#/lab/'+id"
+    ><span class="tag">L{{$index+1}} · {{id}}</span>
+    <h3>
+      {{['Slice yaddaşı','Kanal və bufer','Yarış və mutex','İşçi hovuzu','B-tree səhifələri','MVCC və
+      izolyasiya','Son bilet','Şəbəkə sorğusu','Replikada gecikmə','Açarların bölgüsü','Növbə və outbox','Dövr
+      və rekursiya'][$index]}} ↗
+    </h3>
+    <small>{{subjects[ids.indexOf(id)]}}</small></a
+  >}
+</div>
+} @case('today'){
+<div class="row ends">
+  <h1>Bu gün</h1>
+  <button (click)="settings.emit()"><lucide-icon name="settings-2" />Ayarlar</button>
+</div>
+<div class="notice">{{now}} · Bakı vaxtı · {{week+1}}-ci həftə · {{plan[week].name}}</div>
+<div class="row">
+  <button class="primary" (click)="goLast.click()">Davam et <lucide-icon name="arrow-right" /></button
+  ><a #goLast [href]="'#/lesson/'+s.last">{{s.last}} · {{name(s.last)}}</a>
+</div>
+<a href="#/review" class="entry"
+  ><lucide-icon name="repeat-2" />Təkrar vaxtı çatan suallar · {{due.length}}<lucide-icon
+    name="chevron-right"
+/></a>
+<h2>Bu gün nə qədər vaxtın var?</h2>
+<div class="row">
+  @for(n of [30,60,90];track n){<button [class.primary]="s.minutes===n" (click)="s.minutes=n;save()">
+    {{n}} dəqiqə</button
+  >}
+</div>
+@for(later of [false,true];track later){@if(later&&dayHasLater){
+<h3>Sabaha qalanlar</h3>
+} @for(slot of day;track $index){@if(slot.later===later){<a
+  class="entry"
+  [href]="'#/lesson/'+slot.id+'/'+slot.anchor"
+  ><span class="tag">{{slot.id}}</span>
+  <div>{{slot.finished?'✓ ':''}}{{slot.work}} · {{name(slot.id)}}</div>
+  <span class="grow"></span><small>{{slot.cost}} dəq</small></a
+>}}}
+<p>Yarımçıq işlər sabahkı planın əvvəlində görünəcək.</p>
+<a class="link" href="#/project"
+  >{{s.project.length===8?'✓ Layihə tamamlanıb · Həlləri nəzərdən keçir':'Praktik addım ·
+  '+project[nextStage].task}}</a
+>
+<div class="row">
+  <a class="plan" href="#/plan">10 həftəlik plan</a
+  ><a class="link" href="#/diagnostic">Başlanğıc diaqnostikası →</a>
+</div>
+} @case('plan'){
+<h1>Planım</h1>
+<p>10 həftə · Gündə 60–120 dəqiqə. İstənilən dərsi istənilən vaxt aça bilərsən.</p>
+<div class="row">
+  <label
+    >Başlanğıc
+    <input
+      class="searchbox"
+      type="date"
+      min="2000-01-01"
+      max="2099-12-31"
+      [value]="s.start"
+      (change)="start($any($event.target).value)" /></label
+  ><a class="link" href="#/diagnostic">10 suallıq diaqnostika</a
+  ><button (click)="settings.emit()">Ehtiyat nüsxə</button>
+</div>
+@for(w of plan;track w;let i=$index){
+<section class="weekly" [class.focused]="week===i">
+  <small>{{plus(s.start,7*i)}} — {{plus(s.start,7*i+6)}}</small>
+  <h3>Həftə {{i+1}} · {{w.name}}</h3>
+  <div class="row">
+    @for(id of w.list;track id){<a class="tag" [href]="'#/lesson/'+id"
+      >{{mastered(s,id)?'✓ ':''}}{{id}} · {{name(id)}}</a
+    >}
+  </div>
+  <div class="row">
+    Qısa məşqlər @for(id of w.extra;track id){<a class="link" [href]="'#/lesson/'+id+'/practice'"
+      >{{id}} · {{name(id)}}</a
+    >}
+  </div>
+  <label
+    ><input
+      type="checkbox"
+      [checked]="s.checks.includes('w'+(i+1))"
+      (change)="check(i)"
+    />{{w.outcome}}</label
+  >
+</section>
+}
+<h2>Planın davamı</h2>
+<div class="row">
+  @for(id of ids;track id){@if(priority(id)){<a class="tag" [href]="'#/lesson/'+id">{{id}} · {{name(id)}}</a
+  >}}
+</div>
+} @case('project'){
+<h1>Layihəm · Sayt monitoru</h1>
+<p>
+  Yalnız lokal HTTP və süni hadisələr. Faylları eyni qovluqda saxla, addımları kompüterində yoxla.
+  {{s.project.length}}/8 mərhələ tamamlanıb.
+</p>
+<div class="row">
+  <a class="plan" href="monitor.zip" download><lucide-icon name="download" />Layihəni yüklə</a
+  ><a class="link" href="project/README.md" download>Təlimat və demo planı</a>
+</div>
+<div class="flow">
+  @for(n of ['Saat','İşçilər','Lokal HTTP','Yoxlamalar','İnsident','Bildiriş'];track n){@if($index){→}<span
+    class="tag"
+    >{{n}}</span
+  >}
+</div>
+<div class="project-layout">
+  <div>
+    @for(st of project;track st;let i=$index){<button
+      class="entry"
+      [class.active]="i===stage"
+      (click)="showStage(i)"
+    >
+      {{s.project.includes(i)?'✓':i+1}} · {{st.name}}</button
+    >}
+  </div>
+  @for(st of [project[stage]];track st.file){
+  <section>
+    <h2>{{st.name}}</h2>
+    <code-box [code]="st.start" [file]="st.file" />
+    <h3>Özün yaz</h3>
+    <p>{{st.task}}</p>
+    <code-box [code]="st.cmd" file="terminal" />
+    <p><b>Qəbul meyarı</b> · {{st.goal}}</p>
+    <details>
+      <summary>İstinad həlli</summary>
+      <code-box [code]="solution" [file]="st.file" /><a class="link" [href]="'project/'+st.file" download
+        >Faylı yüklə</a
+      >
+    </details>
+    <label class="tick"
+      ><input type="checkbox" [checked]="s.project.includes(stage)" (change)="markStage()" />Mərhələni
+      yoxladım</label
+    >
+    <div class="row">
+      <a class="link" [href]="'#/lesson/'+st.id">{{name(st.id)}}</a> @if(stage<7){<button
+        class="primary"
+        (click)="showStage(stage+1)"
+      >
+        Növbəti mərhələ</button
+      >}
+    </div>
+  </section>
+  }
+</div>
+} @case('interview'){
+<h1>Müsahibə</h1>
+<p>Cavabını yaz, sonra nümunə və meyarla müqayisə et. Qiymətləndirməni özün aparırsan.</p>
+<div class="row">
+  <select aria-label="Modul" (change)="module=+$any($event.target).value;restart()">
+    <option value="-1">Bütün modullar</option>
+    @for(m of modules;track m){
+    <option [value]="$index">{{m}}</option>
+    }
+  </select>
+  <select aria-label="Çətinlik" (change)="level=+$any($event.target).value;restart()">
+    <option value="-1">Bütün səviyyələr</option>
+    <option value="0">P0 · Əsas</option>
+    <option value="1">P1 · Dərinləşmə</option>
+    <option value="2">P2 · Əlavə</option>
+  </select>
+  <select aria-label="Vaxt" (change)="duration=+$any($event.target).value;restart()">
+    <option value="120">2 dəqiqə</option>
+    <option value="300">5 dəqiqə</option>
+    <option value="0">Vaxtsız</option>
+  </select>
+  <button [disabled]="!pool.length" class="primary" (click)="interview()">
+    {{oral?'Növbəti sual':'Başla'}}
+  </button>
+</div>
+@if(!pool.length){Bu seçimdə sual yoxdur. Başqa səviyyə seç.} @if(oral;as d){
+<div class="panel pad">
+  <small
+    >{{d.id}} · {{name(d.id)}} · {{timeLeft?timeLeft+' saniyə':timer!=null?'Vaxt
+    bitdi':duration&&!revealed?'Vaxt bitdi':'Sərbəst cavab'}}</small
+  >
+  <h2>{{d.interview}}</h2>
+  <textarea
+    aria-label="Cavabım"
+    [value]="s.drafts[d.id]||''"
+    (input)="s.drafts[d.id]=$any($event.target).value;save()"
+  ></textarea>
+  <button class="primary" (click)="stop();revealed=true;timeLeft=0">Cavabımı müqayisə et</button>
+  @if(revealed){
+  <h3>Qısa cavab</h3>
+  {{d.short}}
+  <p>{{d.deep}}</p>
+  <blockquote>{{d.en}}</blockquote>
+  {{d.az}}
+  <h3>Davam sualı</h3>
+  {{d.follow}}
+  <div class="notice">{{d.criterion}}</div>
+  }
+</div>
+}} @case('glossary'){
+<h1>Lüğət</h1>
+<input
+  class="searchbox"
+  placeholder="Məsələn, kilid və ya lock"
+  aria-label="Lüğətdə axtarış"
+  (input)="term=$any($event.target).value"
+/>
+@for(v of terms;track v){<a class="entry" [href]="'#/lesson/'+v[3]"
+  ><div>
+    <strong>{{v[0]}}</strong>
+    <p>{{v[1]}}</p>
+    <code>{{v[2]}}</code>
+  </div>
+  <span class="grow"></span><span class="tag">{{v[3]}} ↗</span></a
+>}
+<h2>Mövzu göstəricisi</h2>
+@for(id of matching;track id){<a class="entry" [href]="'#/lesson/'+id"
+  ><b>{{id}}</b>{{subjects[ids.indexOf(id)]}}</a
+>}@empty{Uyğun mövzu tapılmadı.}} @default{
+<h1>{{page==='review'?'Təkrar':'Başlanğıc diaqnostikası'}}</h1>
+<p>
+  {{page==='review'?'Səhvləri yenidən həll et. Düzgün cavablardan sonra fasilələr 1, 3, 7 və 14 gündür.':'10
+  könüllü sual. Nəticə yalnız oxu prioritetini müəyyən edir.'}}
+</p>
+@if(busy){Suallar yüklənir…} @else if(q){
+<section class="panel pad">
+  <small>Sual {{index+1}} / {{questions.length}} · {{name(q.id.slice(0,2))}}</small> @if(contexts[q.id];as d){
+  <details>
+    <summary>Giriş və nümunə</summary>
+    <p>{{d.input}}</p>
+    <code-box
+      [code]="d.code"
+      [file]="d.code.startsWith('package')?'main.go':d.id[0]==='C'?'demo.sql':'model.txt'"
+    />
+  </details>
+  }
+  <h2>{{q.ask}}</h2>
+  @for(c of q.choices;track $index){<button
+    class="choice"
+    [class.no]="chosen[q.id]===$index&&!c.right"
+    [class.ok]="chosen[q.id]!=null&&c.right"
+    [disabled]="chosen[q.id]!=null"
+    (click)="choose(q,$index)"
+  >
+    {{c.label}}@if(chosen[q.id]!=null){<small>{{c.right?'Doğru':'Yanlış'}} · {{c.why}}</small>}</button
+  >} @if(chosen[q.id]!=null){<button class="primary" (click)="index=index+1">
+    {{index+1===questions.length?'Nəticəyə bax':'Növbəti sual'}}</button
+  >}
+</section>
+} @else{ @if(questions.length){
+<h2>Nəticə · {{questions.length-mistakes.length}}/{{questions.length}}</h2>
+@if(mistakes.length){Əvvəl bu mövzuları təkrarla. @for(x of mistakes;track x.id){<a
+  class="link"
+  [href]="'#/lesson/'+x.id.slice(0,2)"
+  >{{name(x.id.slice(0,2))}}</a
+>}} @else{<a class="link" href="#/plan">Planla davam et →</a>}
+<button (click)="prepare()">Yenidən sına</button>}@else{
+<p>Bu günə təkrar qalmayıb.</p>
+}} @if(page==='review'){
+<h2>Növbəti təkrarlar</h2>
+@for(v of review(s);track v.key){<a class="entry" [href]="'#/lesson/'+v.key.slice(0,2)+'/quiz'"
+  >{{v.key}} · {{name(v.key.slice(0,2))}}<span class="grow"></span>{{v.due}}</a
+>}
+<h2>Cəhd tarixçəsi</h2>
+@for(a of s.attempts.slice().reverse();track $index){
+<div class="entry">{{a.at}} · {{a.key}} · {{'ABC'[a.choice]}} · {{a.right?'✓ Doğru':'✗ Yanlış'}}</div>
+} }} }

@@ -1,0 +1,304 @@
+<div
+  class="app"
+  [class.dark]="s.dark"
+  [class.collapse]="collapsed"
+  [class.reduced]="s.motion"
+  [class.open]="menu"
+>
+  <header>
+    <button class="mobile" aria-label="Menyu" (click)="menu=!menu"><lucide-icon name="menu" /></button>
+    <a class="brand" href="#/today"><img src="brand.svg" width="34" alt="" />Go Backend Akademiyası</a>
+    <button class="desk" aria-label="Yan menyu" (click)="collapsed=!collapsed">
+      <lucide-icon name="panel-left" />
+    </button>
+    @if(l){<span class="module">{{modules[group(l.id)]}}</span>}
+    <div class="grow"></div>
+    <div class="find">
+      <lucide-icon name="search" /><input
+        id="find"
+        placeholder="Mövzu axtar..."
+        aria-label="Axtarış"
+        [value]="query"
+        (input)="query=$any($event.target).value"
+        (keydown.enter)="search(query)[0]&&go('lesson/'+search(query)[0])"
+      /><kbd>Ctrl K</kbd> @if(query){
+      <div class="results">
+        @for(id of search(query);track id){<button (click)="go('lesson/'+id)">{{id}} · {{name(id)}}</button
+        >}@empty{Nəticə tapılmadı}
+      </div>
+      }
+    </div>
+    <button aria-label="Rəng rejimi" (click)="s.dark=!s.dark;save()">
+      <lucide-icon [name]="s.dark?'sun':'moon'" />
+    </button>
+    <button aria-label="Planım" class="plan" (click)="go('plan')">
+      <lucide-icon name="calendar-days" /><span>Planım</span>
+    </button>
+  </header>
+  @if(menu){<button class="veil" aria-label="Bağla" (click)="closeMenu()"></button>}
+  <aside>
+    <nav>
+      @for(t of nav;track t;let n=$index){<a
+        [class.active]="page===routes[n]||page==='lesson'&&n===1||page==='lab'&&n===2"
+        [href]="'#/'+routes[n]"
+        (click)="closeMenu()"
+        ><lucide-icon [name]="navIcons[n]" />{{t}}@if(n===5&&due.length){<small>{{due.length}}</small>}</a
+      >}
+    </nav>
+    <div class="tree">
+      <h4>Modullar</h4>
+      @for(m of modules;track m;let i=$index){<button
+        (click)="expanded=expanded===i?-1:i"
+        [attr.aria-expanded]="expanded===i"
+        [class.selected]="expanded===i"
+      >
+        <lucide-icon [name]="icons[i]" />{{m}}<lucide-icon
+          class="end"
+          [name]="expanded===i?'chevron-down':'chevron-right'"
+          [size]="15"
+        />
+      </button>
+      @if(expanded===i){
+      <div class="branch">
+        @for(id of ids.slice(i*6,i*6+6);track id){<a
+          [href]="'#/lesson/'+id"
+          [class.here]="l?.id===id"
+          (click)="closeMenu()"
+          ><span>{{id}}</span>{{name(id)}}@if(passed(id)){<lucide-icon name="check" />}</a
+        >}
+      </div>
+      }}
+    </div>
+    <div class="bottom">
+      <button (click)="open('settings')" aria-label="Ayarlar"><lucide-icon name="settings-2" /></button
+      ><b>Ümumi irəliləyiş</b> {{percent}}%<progress [value]="percent" max="100"></progress>
+    </div>
+  </aside>
+  <main (click)="query=''">
+    <div class="content">
+      @if(warn){
+      <p class="notice">{{warn}}</p>
+      }@if(status){<button class="notice" (click)="status=''">{{status}} ×</button>} @if(l;as d){
+      <div class="crumb">
+        <a href="#/topics">Mövzular</a><lucide-icon name="chevron-right" /><a [href]="'#/topics/'+d.id[0]"
+          >{{modules[group(d.id)]}}</a
+        ><lucide-icon name="chevron-right" />{{d.id}} <span class="grow"></span
+        ><button
+          aria-label="Əlfəcin"
+          title="Əlfəcin"
+          [class.active]="s.marked.includes(d.id)"
+          (click)="toggle(s.marked,d.id)"
+        >
+          <lucide-icon name="bookmark" /></button
+        ><button title="Qeyd" (click)="open('note')"><lucide-icon name="notebook-pen" />Qeyd</button>
+      </div>
+      <h1>{{d.title}}</h1>
+      <div class="meta">
+        <span class="tag"
+          >P{{priority(d.id)}} · {{['Əsas yol','Dərinləşmə','Əlavə oxu'][priority(d.id)]}}</span
+        ><span><lucide-icon name="clock-3" />20 dəq</span
+        ><span
+          ><lucide-icon name="flask-conical" />{{labs.includes(labId(d.id))?'İnteraktiv laboratoriya':'Praktik
+          dərs'}}</span
+        ><button (click)="open('goal')">Məqsəd və ilkin bilik <lucide-icon name="info" /></button>
+      </div>
+      @if(labs.includes(labId(d.id))){<lab-view
+        [lesson]="d"
+        [standalone]="page==='lab'"
+        [reduced]="s.motion"
+      />} @else{
+      <section class="lab" [class.wide]="wide">
+        <div class="visual static">
+          <div class="bar">
+            <lucide-icon [name]="icons[group(d.id)]" />Addımları göstər
+            <span class="grow"></span>
+            <button aria-label="Kiçilt" [disabled]="scale===1" (click)="scale=scale-.25">
+              <lucide-icon name="zoom-out" />
+            </button>
+            <button aria-label="Böyüt" [disabled]="scale===2" (click)="scale=scale+.25">
+              <lucide-icon name="zoom-in" />
+            </button>
+            <button aria-label="Tam ekran" (click)="wide=!wide">
+              <lucide-icon [name]="wide?'x':'maximize-2'" />
+            </button>
+          </div>
+          <div class="scroll">
+            <div class="path" [style.fontSize.px]="scale*16">
+              @for(node of d.nodes;track $index){@if($index){<span>→</span>}<button
+                [class.active]="activeNode===$index"
+                [attr.aria-pressed]="activeNode===$index"
+                (click)="activeNode=$index"
+              >
+                <b>0{{$index+1}}</b>{{node}}</button
+              >}
+            </div>
+          </div>
+          <div class="pad" aria-live="polite"><b>Burada nə dəyişdi?</b> {{d.steps[activeNode]}}</div>
+        </div>
+      </section>
+      } @if(page==='lab'){<button class="primary" (click)="go('lesson/'+d.id)">Dərsi aç</button>} @else{
+      <div class="reading">
+        <article>
+          <h2 id="why">Niyə belə oldu?</h2>
+          <p>{{d.intro}}</p>
+          <p>{{d.explain}}</p>
+          <details>
+            <summary>Dərinləş</summary>
+            <p>{{d.deep}}</p>
+          </details>
+          <h2 id="sample">Nümunə</h2>
+          @if(d.id.startsWith('B')){<span class="tag">Mümkün icra ardıcıllıqlarından biri</span>}
+          @if(d.id.startsWith('C')){
+          <p class="muted">
+            Nümunə və həlli ayrı, boş sınaq bazalarında yoxla.
+            <code>psql -X -v ON_ERROR_STOP=1 -d practice -f demo.sql</code>
+          </p>
+          }
+          <p>Giriş · {{d.input}}</p>
+          @if(d.id!=='A1'){<code-box [code]="d.code" [file]="file(d)" />}
+          <div class="row">
+            <button (click)="download(d.code,file(d))"><lucide-icon name="download" />{{file(d)}}</button>
+            @if(file(d)==='main.go'){<code>go run main.go</code>}
+          </div>
+          <details>
+            <summary>Gözlənən nəticə</summary>
+            <p>{{d.result}}</p>
+          </details>
+          <h2 id="bug">Səhvi tap</h2>
+          <code-box [code]="d.bad" file="səhv" />
+          <details>
+            <summary>Diaqnostika və düzəliş</summary>
+            <p><b>Əlamət</b> · {{d.symptom}}</p>
+            <p>{{d.diagnose}}</p>
+            <p><b>Düzəliş</b> · {{d.fix}}</p>
+            <p><b>Qoruyucu test</b> · {{d.regression}}</p>
+          </details>
+          <h2 id="practice">Özün sına</h2>
+          <p>{{d.exercise}}</p>
+          <p>{{d.limits}}</p>
+          <details>
+            <summary>İpucu 1</summary>
+            {{d.hint1}}
+          </details>
+          <details>
+            <summary>İpucu 2</summary>
+            {{d.hint2}}
+          </details>
+          <details>
+            <summary>Tam həll</summary>
+            <code-box [code]="d.solution" [file]="solutionFile(d)" /><button
+              (click)="download(d.solution,solutionFile(d))"
+            >
+              Həlli yüklə
+            </button>
+          </details>
+          <label class="tick"
+            ><input type="checkbox" [checked]="s.done.includes(d.id)" (change)="toggle(s.done,d.id)" />Praktik
+            tapşırığı tamamladım</label
+          >
+          <h2 id="quiz">Biliyini yoxla · {{score(d.id)}}/3</h2>
+          @for(q of d.questions;track q.id){
+          <h3>{{q.ask}}</h3>
+          @for(c of q.choices;track $index){<button
+            class="choice"
+            [disabled]="answers[q.id]!=null"
+            [class.ok]="answers[q.id]!=null&&c.right"
+            [class.no]="answers[q.id]===$index&&!c.right"
+            (click)="answer(q,$index)"
+          >
+            {{c.label}}@if(answers[q.id]!=null){<small>{{c.right?'✓ Doğru':'✗ Yanlış'}} · {{c.why}}</small
+            >}</button
+          >}}
+          <button (click)="answers={}"><lucide-icon name="rotate-ccw" />Yenidən həll et</button>
+          <h2 id="oral">Müsahibə</h2>
+          <p>{{d.interview}}</p>
+          <details>
+            <summary>Cavabı müqayisə et</summary>
+            <p>{{d.short}}</p>
+            <p>{{d.deep}}</p>
+            <b>Davam sualı</b> · {{d.follow}}
+            <blockquote lang="en">{{d.en}}</blockquote>
+            {{d.az}}
+          </details>
+          <p><b>Mən bunu bacarıram</b> · {{d.criterion}}</p>
+          <label class="tick"
+            ><input type="checkbox" [checked]="s.read.includes(d.id)" (change)="toggle(s.read,d.id)" />Dərsi
+            oxudum</label
+          >
+          <p>
+            {{passed(d.id)?'✓ Mənimsədim':'Mənimsəmək üçün 3 sualdan 2-ni doğru cavabla və praktikanı
+            təsdiqlə.'}}
+          </p>
+          <h3>Mənbələr və əlavə oxu</h3>
+          {{sources(d.id).book}} @for(url of sources(d.id).urls;track url){<a
+            class="link"
+            [href]="'https://'+url"
+            target="_blank"
+            rel="noopener"
+            >{{url}} ↗</a
+          >}
+          <h3>Əlaqəli dərslər</h3>
+          @for(id of related(d.id);track id){<a class="link" [href]="'#/lesson/'+id">{{name(id)}}</a>}
+        </article>
+        <div class="toc">
+          <h4>Bu dərsdə</h4>
+          @for(section of ['why','sample','bug','practice','quiz','oral'];track section){<button
+            (click)="jump(section)"
+          >
+            {{['İzah','Nümunə','Səhvi tap','Özün sına','Test','Müsahibə'][$index]}}</button
+          >}
+        </div>
+      </div>
+      <div class="row ends">
+        <button [disabled]="d.id==='A1'" (click)="go('lesson/'+ids[ids.indexOf(d.id)-1])">
+          ← Əvvəlki dərs</button
+        ><button class="primary" (click)="go(d.id==='H6'?'plan':'lesson/'+ids[ids.indexOf(d.id)+1])">
+          {{d.id==='H6'?'Planım':'Növbəti dərs'}} →
+        </button>
+      </div>
+      }} @if(page!=='lesson'&&page!=='lab'){<study-pages
+        [s]="s"
+        [page]="page"
+        [part]="part"
+        (changed)="save()"
+        (settings)="open('settings')"
+      />}
+    </div>
+  </main>
+  @if(modal){
+  <div class="shade" (click)="modal=''">
+    <dialog open (click)="$event.stopPropagation()">
+      <button class="close" (click)="modal=''" aria-label="Bağla"><lucide-icon name="x" /></button>
+      @if(modal==='note'){
+      <h2>Şəxsi qeyd · {{s.last}}</h2>
+      <textarea
+        aria-label="Şəxsi qeyd"
+        placeholder="Nəyi yadda saxlamaq istəyirsən?"
+        [value]="s.notes[s.last]||''"
+        (input)="s.notes[s.last]=$any($event.target).value;save()"
+      ></textarea>
+      <p>Yazdıqca bu brauzerdə saxlanır.</p>
+      } @if(modal==='goal'&&l){
+      <h2>Məqsəd</h2>
+      {{l.goal}}
+      <h3>İlkin bilik</h3>
+      {{l.need}}} @if(modal==='settings'){
+      <h2>Ayarlar</h2>
+      <label class="tick"
+        ><input type="checkbox" [checked]="s.motion" (change)="s.motion=!s.motion;save()" />Hərəkəti
+        azalt</label
+      >
+      <p>Qeydlər və cəhdlər bu brauzerdə saxlanır. Tarixlər Bakı vaxtına uyğundur.</p>
+      <button (click)="backup()">JSON ixrac et</button
+      ><label class="tick"
+        >JSON idxal et<input
+          type="file"
+          accept=".json"
+          (change)="upload($any($event.target).files[0]);$any($event.target).value=''"
+      /></label>
+      <button (click)="undo()">Əvvəlki nüsxəni bərpa et</button
+      ><button class="no" (click)="reset()">Məlumatları sıfırla</button>}
+    </dialog>
+  </div>
+  }
+</div>

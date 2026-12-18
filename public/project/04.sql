@@ -1,0 +1,10 @@
+BEGIN;
+CREATE TABLE monitors(id bigint PRIMARY KEY, path text NOT NULL CHECK(path IN ('/ok','/fail','/slow')));
+CREATE TABLE checks(event_id text PRIMARY KEY, monitor_id bigint NOT NULL REFERENCES monitors, checked_at timestamptz NOT NULL, ok boolean NOT NULL);
+CREATE INDEX recent ON checks(monitor_id, checked_at DESC,event_id DESC) INCLUDE(ok);
+CREATE TABLE incidents(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,monitor_id bigint NOT NULL REFERENCES monitors, opened_at timestamptz NOT NULL, closed_at timestamptz);
+CREATE UNIQUE INDEX one_active ON incidents(monitor_id) WHERE closed_at IS NULL;
+INSERT INTO monitors VALUES(1,'/ok');
+INSERT INTO checks VALUES ('a',1,'2026-01-01 10:00Z',true), ('b',1,'2026-01-01 10:01Z',false);
+SELECT event_id,ok FROM checks WHERE monitor_id=1 ORDER BY checked_at DESC,event_id DESC LIMIT 2;
+COMMIT;

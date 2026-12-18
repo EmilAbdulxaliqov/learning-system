@@ -1,0 +1,24 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: learner
+      POSTGRES_DB: practice
+      POSTGRES_HOST_AUTH_METHOD: trust
+    network_mode: none
+    volumes:
+      - ./04.sql:/docker-entrypoint-initdb.d/04.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "learner", "-d", "practice"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+  exercise:
+    image: golang:1.25-alpine
+    working_dir: /lab
+    network_mode: none
+    volumes: ["./:/lab:ro"]
+    command: ["go", "test", "-v", "./..."]
+    depends_on:
+      db:
+        condition: service_healthy
