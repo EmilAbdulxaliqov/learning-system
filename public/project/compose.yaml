@@ -7,9 +7,17 @@ services:
       POSTGRES_HOST_AUTH_METHOD: trust
     network_mode: none
     volumes:
-      - ./04.sql:/docker-entrypoint-initdb.d/04.sql:ro
+      - ./04.sql:/tmp/practice.sql:ro
+    # Git does not retain read permissions across different checkout umasks.
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        cp /tmp/practice.sql /docker-entrypoint-initdb.d/04.sql
+        chmod 0644 /docker-entrypoint-initdb.d/04.sql
+        exec docker-entrypoint.sh postgres
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "learner", "-d", "practice"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "learner", "-d", "practice"]
       interval: 3s
       timeout: 2s
       retries: 20
